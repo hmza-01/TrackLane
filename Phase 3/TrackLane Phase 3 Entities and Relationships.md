@@ -3,7 +3,7 @@
 **Members:** Rana Muhammad Hamza (BCSF25M015), Muhammad Dawood Saleh Khan (BCSF25M038)\
 **Repository:** https://github.com/hmza-01/TrackLane  **DBMS:** PostgreSQL
 
-The data model has **18 entities** (Section 1) and **28 relationships** (Section 3). Four many-to-many relationships carry their own data and become tables in Phase 5 (Section 2), giving 22 tables in total. Data types are PostgreSQL types. Foreign key (FK) attributes are listed so that this model matches the schema exactly; in the ERD they are represented by relationships.
+The data model has **18 entities** (Section 1) and **28 relationships** (Section 3). Four many-to-many relationships have no entity of their own and become tables in Phase 5 (Section 2), giving 22 tables in total. Data types are PostgreSQL types. Foreign key (FK) attributes are listed so that this model matches the schema exactly; in the ERD they are represented by relationships.
 
 ## 1. Entities and Attributes
 

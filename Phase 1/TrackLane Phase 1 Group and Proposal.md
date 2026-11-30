@@ -1,0 +1,62 @@
+# TrackLane: Project Proposal (Phase 1)
+
+**Project title:** TrackLane: A Normalized Database for Agile Workflow and Issue Tracking
+
+## 1. Group Information
+
+| Item | Details |
+|---|---|
+| Group name | TrackLane |
+| DBMS | PostgreSQL |
+| GitHub repository | https://github.com/hmza-01/TrackLane (both members added as contributors) |
+
+| Member | Roll number | Primary roles | Main responsibilities |
+|---|---|---|---|
+| Rana Muhammad Hamza | BCSF25M015 | Data Architect, Database Developer | ERD, normalization, queries, views, indexes, procedures, triggers, transactions |
+| Muhammad Dawood Saleh Khan | BCSF25M038 | Project Manager, Requirements Analyst | Schedule and submissions, requirements document, traceability, schema implementation (DDL), performance tuning |
+
+Shared by both members: QA and documentation (test plan, data dictionary, final report) and the application layer. Roles rotate: Dawood leads Phase 5 (normalization) and Phase 6 (physical database), and Hamza leads Phase 9 (testing).
+
+## 2. Problem Statement
+
+Student project groups and small development teams coordinate work through shared task lists, chat messages and spreadsheets. When several people contribute, it becomes hard to tell who is responsible for each task, what has changed and who changed it, whether a task moved through its workflow in a valid order, which tasks are blocked by others, and how much effort each person has spent. Because this information is scattered and can be edited silently, it is inconsistent and impossible to verify. TrackLane is a database that stores this work in one place and enforces its rules inside the database itself, so the recorded history and effort can be trusted.
+
+## 3. Stakeholders
+
+| Stakeholder | How they use the system |
+|---|---|
+| Organization administrators | Manage the organization and its users |
+| Project managers and team leads | Create projects, add members, plan sprints, assign work and monitor progress |
+| Developers and contributors | Work on assigned issues, update their status and log effort |
+| QA testers | Report bugs and verify completed work |
+| Project supervisors (e.g. course instructors) | Review activity, workload distribution and recorded contributions |
+
+## 4. Why This Topic Is Important and Unique
+
+Accountability and progress tracking decide whether group work succeeds, and teams usually discover problems only after the history is lost. TrackLane differs from a basic ticket list because the rules live in the database, not in an application: permitted status changes are stored as data and checked on every update, every change to an issue is recorded with who, when, old value and new value and cannot be altered, issue dependencies are validated so that circular dependencies are impossible, and work is grouped into sprints whose results can be measured. The focus is workflow validity, audit history and effort tracking, not screens.
+
+## 5. Sample Questions the Database Should Answer
+
+1. For each project, how is work divided: how many issues are assigned to each member, how many are unassigned, and how many minutes has each member logged?
+2. Which issues are currently blocked, and by which unfinished issues (directly or through a chain of dependencies)?
+3. For each sprint of a project, how many planned issues were completed by the sprint's end date, what is the completion rate, and how many minutes did each member log during the sprint?
+
+## 6. Initial List of Entities
+
+| # | Entity | # | Entity |
+|---|---|---|---|
+| 1 | ORGANIZATIONS | 10 | STATUS |
+| 2 | USERS | 11 | LABELS |
+| 3 | USER_ACCOUNTS | 12 | BOARDS |
+| 4 | PROJECTS | 13 | BOARD_COLUMNS |
+| 5 | ROLES | 14 | SPRINTS |
+| 6 | PROJECT_MEMBERS | 15 | COMMENTS |
+| 7 | ISSUES | 16 | ATTACHMENTS |
+| 8 | ISSUE_TYPE | 17 | WORK_LOGS |
+| 9 | PRIORITY | 18 | AUDIT_HISTORY |
+
+The model includes many-to-many relationships (issues and labels, sprints and issues), a one-to-many relationship with a dependent (weak) entity (boards and board columns), and self-referencing relationships (issue dependencies, allowed status transitions).
+
+## 7. Optional AI-Assisted Application Track
+
+Yes. We plan to build the application layer (Section 7 of the project document): a web frontend and backend that call our own SQL, views and procedures with parameterized queries. The database design and all SQL in Phases 3 to 8 will be our own work. Any use of AI tools will be recorded in the AI Usage Log.

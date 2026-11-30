@@ -15,7 +15,7 @@
 | Rana Muhammad Hamza | BCSF25M015 | Data Architect, Database Developer | ERD, normalization, queries, views, indexes, procedures, triggers, transactions |
 | Muhammad Dawood Saleh Khan | BCSF25M038 | Project Manager, Requirements Analyst | Schedule and submissions, requirements document, traceability, schema implementation (DDL), performance tuning |
 
-Shared by both members: QA and documentation (test plan, data dictionary, final report) and the application layer. Roles rotate: Dawood leads Phase 6 (physical database) and Hamza leads Phase 9 (testing).
+Shared by both members: QA and documentation (test plan, data dictionary, final report) and the optional frontend and backend. Roles rotate: Dawood leads Phase 5 (normalization) and Phase 6 (physical database), and Hamza leads Phase 9 (testing).
 
 ## 2. Problem Statement
 
@@ -57,6 +57,6 @@ Accountability and progress tracking decide whether group work succeeds, and tea
 
 The model includes many-to-many relationships (issues and labels, sprints and issues), a one-to-many relationship with a dependent (weak) entity (boards and board columns), and self-referencing relationships (issue dependencies, allowed status transitions).
 
-## 7. Optional AI-Assisted Application Track
+## 7. Optional AI-Assisted Application Track (Frontend and Backend)
 
-Yes. We plan to build the application layer (Section 7 of the project document): a web frontend and backend that call our own SQL, views and procedures with parameterized queries. The database design and all SQL in Phases 3 to 8 will be our own work. Any use of AI tools will be recorded in the AI Usage Log.
+Yes, as an optional extension. After the database phases we plan to build a frontend and a backend (Section 7 of the project document) that call our own SQL, views and procedures with parameterized queries. The project does not depend on it: the Phase 9 demonstration can always be a SQL-script run of the complete workflow against the PostgreSQL database. The database design and all SQL in Phases 3 to 8 will be our own work. Any use of AI tools will be recorded in the AI usage log.
