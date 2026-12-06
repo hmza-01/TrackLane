@@ -2,8 +2,7 @@
 --  TrackLane  -  Phase 6: Physical Database (DDL)
 --  File   : TrackLane_Phase6_DDL_v1.sql
 --  DBMS   : PostgreSQL 13 or later (tested on PostgreSQL 16)
---  Group  : TrackLane - Rana Muhammad Hamza (BCSF25M015),
---           Muhammad Dawood Saleh Khan (BCSF25M038)
+--  Group  : TrackLane - Rana Muhammad Hamza (BCSF25M015)
 --
 --  Creates the 22 tables of the Phase 5 relational schema with every
 --  declarative constraint: PRIMARY KEY, FOREIGN KEY (with referential

@@ -1,0 +1,251 @@
+Commands exxecuted on psql 
+-------------------------------------------------------------------------------------------------------------------------------
+psql -U hamza -h localhost -d tracklane -v ON_ERROR_STOP=1 -f TrackLane_Phase6_DDL_v1.sql
+SET
+BEGIN
+DROP TABLE
+DROP TABLE
+DROP TABLE
+DROP TABLE
+DROP TABLE
+DROP TABLE
+DROP TABLE
+DROP TABLE
+DROP TABLE
+DROP TABLE
+DROP TABLE
+DROP TABLE
+DROP TABLE
+DROP TABLE
+DROP TABLE
+DROP TABLE
+DROP TABLE
+DROP TABLE
+DROP TABLE
+DROP TABLE
+DROP TABLE
+DROP TABLE
+CREATE EXTENSION
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+COMMIT
+ tracklane_tables 
+------------------
+               22
+(1 row)
+
+
+-------------------------------------------------------------------------------------------------------------------------------
+
+
+
+psql -U hamza -h localhost -d tracklane -v ON_ERROR_STOP=1 -f TrackLane_Phase6_SampleData_v1.sql
+BEGIN
+TRUNCATE TABLE
+INSERT 0 3
+INSERT 0 48
+INSERT 0 45
+INSERT 0 4
+INSERT 0 8
+INSERT 0 58
+INSERT 0 4
+INSERT 0 4
+INSERT 0 6
+INSERT 0 10
+INSERT 0 12
+INSERT 0 12
+INSERT 0 58
+INSERT 0 100
+INSERT 0 100
+INSERT 0 36
+INSERT 0 100
+INSERT 0 100
+INSERT 0 25
+INSERT 0 40
+INSERT 0 100
+INSERT 0 100
+INSERT 0 100
+INSERT 0 5
+INSERT 0 100
+INSERT 0 100
+INSERT 0 100
+INSERT 0 8
+INSERT 0 75
+INSERT 0 100
+INSERT 0 100
+INSERT 0 100
+INSERT 0 100
+INSERT 0 100
+INSERT 0 100
+INSERT 0 100
+INSERT 0 100
+INSERT 0 99
+INSERT 0 100
+INSERT 0 100
+INSERT 0 100
+INSERT 0 100
+INSERT 0 100
+INSERT 0 100
+INSERT 0 100
+INSERT 0 100
+INSERT 0 100
+INSERT 0 90
+ setval 
+--------
+      3
+(1 row)
+
+ setval 
+--------
+     48
+(1 row)
+
+ setval 
+--------
+     45
+(1 row)
+
+ setval 
+--------
+      4
+(1 row)
+
+ setval 
+--------
+      8
+(1 row)
+
+ setval 
+--------
+      4
+(1 row)
+
+ setval 
+--------
+      4
+(1 row)
+
+ setval 
+--------
+      6
+(1 row)
+
+ setval 
+--------
+     12
+(1 row)
+
+ setval 
+--------
+     12
+(1 row)
+
+ setval 
+--------
+    200
+(1 row)
+
+ setval 
+--------
+     36
+(1 row)
+
+ setval 
+--------
+    308
+(1 row)
+
+ setval 
+--------
+     75
+(1 row)
+
+ setval 
+--------
+    899
+(1 row)
+
+ setval 
+--------
+    990
+(1 row)
+
+COMMIT
+
+-------------------------------------------------------------------------------------------------------------------------------
+
+
+psql -U hamza -h localhost -d tracklane -f TrackLane_Phase6_Verify_v1.sql
+     table_name     | row_count 
+--------------------+-----------
+ AUDIT_HISTORY      |       990
+ WORK_LOGS          |       899
+ COMMENTS           |       308
+ ISSUE_LABELS       |       305
+ SPRINT_ISSUES      |       225
+ ISSUES             |       200
+ ATTACHMENTS        |        75
+ PROJECT_MEMBERS    |        58
+ BOARD_COLUMNS      |        58
+ USERS              |        48
+ USER_ACCOUNTS      |        45
+ ISSUE_LINKS        |        40
+ SPRINTS            |        36
+ BOARDS             |        12
+ LABELS             |        12
+ STATUS_TRANSITIONS |        10
+ PROJECTS           |         8
+ STATUS             |         6
+ PRIORITY           |         4
+ ISSUE_TYPE         |         4
+ ROLES              |         4
+ ORGANIZATIONS      |         3
+(22 rows)
+
+ kind | constraints 
+------+-------------
+ c    |          28
+ f    |          32
+ p    |          22
+ u    |          13
+ x    |           1
+(5 rows)
+
+                    check_name                    | violations 
+--------------------------------------------------+------------
+ C1 status changes follow STATUS_TRANSITIONS      |          0
+ C2 last status in history = ISSUES.Status_ID     |          0
+ C3 last assignee in history = ISSUES.Assignee_ID |          0
+ C4 dependency cycles                             |          0
+ C5 audit entry before issue creation             |          0
+ C6 sprint issue added outside sprint dates       |          0
+ C7 sprint membership without history entry       |          0
+ C8 work logged by non-member                     |          0
+ C8 comment by non-member                         |          0
+ C8 history entry by non-member                   |          0
+ C9 member or lead from another organization      |          0
+ C10 project lead not a Manager member            |          0
+ C11 projects without exactly one open sprint     |          0
+(13 rows)
+
+-------------------------------------------------------------------------------------------------------------------------------
