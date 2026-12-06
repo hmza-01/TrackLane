@@ -13,9 +13,9 @@
 | Member | Roll number | Primary roles | Main responsibilities |
 |---|---|---|---|
 | Rana Muhammad Hamza | BCSF25M015 | Data Architect, Database Developer | ERD, normalization, queries, views, indexes, procedures, triggers, transactions |
-| Muhammad Dawood Saleh Khan | BCSF25M038 | Project Manager, Requirements Analyst | Schedule and submissions, requirements document, traceability, schema implementation (DDL), performance tuning |
+| Muhammad Dawood Saleh Khan | BCSF25M038 | Project Manager, Requirements Analyst | Schedule and submissions, requirements document, traceability, performance tuning |
 
-Shared by both members: QA and documentation (test plan, data dictionary, final report) and the optional frontend and backend. Roles rotate: Dawood leads Phase 5 (normalization) and Phase 6 (physical database), and Hamza leads Phase 9 (testing).
+Shared by both members: QA and documentation (test plan, data dictionary, final report) and the optional frontend and backend.
 
 ## 2. Problem Statement
 
