@@ -1,0 +1,19 @@
+"check_name","violations"
+"C1 status changes follow STATUS_TRANSITIONS",0
+"C2 last status in history = ISSUES.Status_ID",0
+"C3 last assignee in history = ISSUES.Assignee_ID",0
+"C4 dependency cycles",0
+"C5 audit entry before issue creation",0
+"C6 sprint issue added outside sprint dates",0
+"C7 sprint membership without history entry",0
+"C7b sprint removal not reflected in SPRINT_ISSUES",0
+"C8 work logged by non-member",0
+"C8 comment by non-member",0
+"C8 history entry by non-member",0
+"C9 member or lead from another organization",0
+"C10 project lead not a Manager member",0
+"C11 projects without exactly one open sprint",0
+"C12 comment written by a Supervisor",0
+"C12 work log written by a Supervisor",0
+"C12 history entry written by a Supervisor",0
+"C13 final issue with a non-final prerequisite",0
