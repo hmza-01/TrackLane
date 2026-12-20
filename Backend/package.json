@@ -1,0 +1,18 @@
+{
+  "name": "tracklane-backend",
+  "version": "1.0.0",
+  "description": "Backend for TrackLane: Express + node-postgres (no ORM). Business rules are PostgreSQL triggers.",
+  "main": "src/server.js",
+  "private": true,
+  "scripts": {
+    "start": "node src/server.js",
+    "db:setup": "node src/setup.js",
+    "db:test": "node src/run-tests.js",
+    "smoke": "node scripts/smoke.js"
+  },
+  "engines": { "node": ">=18" },
+  "dependencies": {
+    "express": "^4.21.2",
+    "pg": "^8.13.1"
+  }
+}
