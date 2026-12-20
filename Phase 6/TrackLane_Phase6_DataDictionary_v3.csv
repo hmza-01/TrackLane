@@ -1,0 +1,88 @@
+table_name,column_name,data_type,full_data_type,null_constraint,default_value,key_constraints,check_unique_constraints,column_meaning
+attachments,attachment_id,integer,integer,NOT NULL,nextval('attachments_attachment_id_seq'::regclass),PRIMARY KEY,,Unique number that identifies the attachment.
+attachments,issue_id,integer,integer,NOT NULL,,FOREIGN KEY,,The issue the file is attached to.
+attachments,path,character varying,character varying(500),NOT NULL,,,CHECK ((btrim((path)::text) <> ''::text)),Location of the file on the file server.
+attachments,uploaded_at,timestamp without time zone,timestamp without time zone,NOT NULL,now(),,,Date and time the file was uploaded.
+audit_history,audit_id,integer,integer,NOT NULL,nextval('audit_history_audit_id_seq'::regclass),PRIMARY KEY,,Unique number that identifies the history entry; also gives the order of entries.
+audit_history,issue_id,integer,integer,NOT NULL,,FOREIGN KEY,,The issue that was changed.
+audit_history,updater_id,integer,integer,NOT NULL,,FOREIGN KEY,,The user who made the change (the acting user).
+audit_history,field_name,character varying,character varying(50),NOT NULL,,,"CHECK (((field_name)::text = ANY ((ARRAY['Title'::character varying, 'Description'::character varying, 'IssueType_ID'::character varying, 'Priority_ID'::character varying, 'Status_ID'::character varying, 'Assignee_ID'::character varying, 'Sprint_ID'::character varying])::text[])))","Which tracked field changed: Title, Description, IssueType_ID, Priority_ID, Status_ID, Assignee_ID, or Sprint_ID for sprint membership."
+audit_history,old_field_value,text,text,NULL ALLOWED,,,CHECK ((old_field_value IS DISTINCT FROM new_field_value)),"Value before the change, as text (IDs as numbers); NULL means there was no value, e.g. unassigned or not in the sprint."
+audit_history,new_field_value,text,text,NULL ALLOWED,,,CHECK ((old_field_value IS DISTINCT FROM new_field_value)),"Value after the change, as text; NULL means the value was removed, e.g. issue unassigned or removed from the sprint."
+audit_history,changed_at,timestamp without time zone,timestamp without time zone,NOT NULL,now(),,,Date and time the change was made.
+board_columns,board_id,integer,integer,NOT NULL,,"FOREIGN KEY, PRIMARY KEY, UNIQUE","UNIQUE (board_id, ""position"")",The board the column belongs to (owner of the weak entity).
+board_columns,column_name,character varying,character varying(50),NOT NULL,,PRIMARY KEY,CHECK ((btrim((column_name)::text) <> ''::text)),Title of the column; together with Board_ID it identifies the column (partial key).
+board_columns,status_id,integer,integer,NOT NULL,,FOREIGN KEY,,The status whose issues are shown in this column.
+board_columns,position,integer,integer,NOT NULL,,UNIQUE,"CHECK ((""position"" > 0)); UNIQUE (board_id, ""position"")","Left-to-right order of the column on the board, starting at 1."
+boards,board_id,integer,integer,NOT NULL,nextval('boards_board_id_seq'::regclass),PRIMARY KEY,,Unique number that identifies the board.
+boards,project_id,integer,integer,NOT NULL,,"FOREIGN KEY, UNIQUE","UNIQUE (project_id, board_name)",The project whose issues the board shows.
+boards,board_name,character varying,character varying(100),NOT NULL,,UNIQUE,"CHECK ((btrim((board_name)::text) <> ''::text)); UNIQUE (project_id, board_name)","Name of the board, unique within its project."
+boards,swimlane_type,character varying,character varying(30),NULL ALLOWED,,,"CHECK (((swimlane_type)::text = ANY ((ARRAY['ASSIGNEE'::character varying, 'PRIORITY'::character varying, 'ISSUE_TYPE'::character varying, 'LABEL'::character varying])::text[])))","How the board groups issues into rows (by assignee, priority, issue type or label); NULL means no swimlanes."
+comments,comment_id,integer,integer,NOT NULL,nextval('comments_comment_id_seq'::regclass),PRIMARY KEY,,Unique number that identifies the comment.
+comments,issue_id,integer,integer,NOT NULL,,FOREIGN KEY,,The issue the comment is about.
+comments,author_id,integer,integer,NOT NULL,,FOREIGN KEY,,The user who wrote the comment.
+comments,description,text,text,NOT NULL,,,CHECK ((btrim(description) <> ''::text)),Text of the comment.
+comments,created_at,timestamp without time zone,timestamp without time zone,NOT NULL,now(),,,Date and time the comment was written.
+issue_labels,issue_id,integer,integer,NOT NULL,,"FOREIGN KEY, PRIMARY KEY",,The issue that carries the label.
+issue_labels,label_id,integer,integer,NOT NULL,,"FOREIGN KEY, PRIMARY KEY",,The label attached to the issue.
+issue_links,issue_id,integer,integer,NOT NULL,,"FOREIGN KEY, PRIMARY KEY",CHECK ((issue_id <> prereq_issue_id)),"The dependent issue, which is blocked."
+issue_links,prereq_issue_id,integer,integer,NOT NULL,,"FOREIGN KEY, PRIMARY KEY",CHECK ((issue_id <> prereq_issue_id)),The prerequisite issue that must reach a final status first.
+issue_type,issuetype_id,integer,integer,NOT NULL,nextval('issue_type_issuetype_id_seq'::regclass),PRIMARY KEY,,Unique number that identifies the issue type.
+issue_type,issuetype_name,character varying,character varying(50),NOT NULL,,UNIQUE,CHECK ((btrim((issuetype_name)::text) <> ''::text)); UNIQUE (issuetype_name),"Name of the issue type, e.g. ""Bug""."
+issues,issue_id,integer,integer,NOT NULL,nextval('issues_issue_id_seq'::regclass),"PRIMARY KEY, UNIQUE","UNIQUE (issue_id, project_id)",Unique number that identifies the issue.
+issues,project_id,integer,integer,NOT NULL,,"FOREIGN KEY, FOREIGN KEY, FOREIGN KEY, UNIQUE","UNIQUE (issue_id, project_id)",The project the issue belongs to.
+issues,reporter_id,integer,integer,NOT NULL,,FOREIGN KEY,,The project member who reported the issue.
+issues,assignee_id,integer,integer,NULL ALLOWED,,FOREIGN KEY,,The project member responsible for the issue; NULL while the issue is unassigned.
+issues,issuetype_id,integer,integer,NOT NULL,,FOREIGN KEY,,"The kind of issue (bug, task, story, improvement)."
+issues,priority_id,integer,integer,NOT NULL,,FOREIGN KEY,,How urgent the issue is.
+issues,status_id,integer,integer,NOT NULL,,FOREIGN KEY,,The current workflow status of the issue.
+issues,title,character varying,character varying(200),NOT NULL,,,CHECK ((btrim((title)::text) <> ''::text)),Short one-line summary of the issue.
+issues,description,text,text,NULL ALLOWED,,,,Full details of the issue; may be empty.
+issues,created_at,timestamp without time zone,timestamp without time zone,NOT NULL,now(),,,Date and time the issue was reported.
+labels,label_id,integer,integer,NOT NULL,nextval('labels_label_id_seq'::regclass),PRIMARY KEY,,Unique number that identifies the label.
+labels,label_name,character varying,character varying(50),NOT NULL,,UNIQUE,CHECK ((btrim((label_name)::text) <> ''::text)); UNIQUE (label_name),"Text of the tag, e.g. ""security""."
+organizations,organization_id,integer,integer,NOT NULL,nextval('organizations_organization_id_seq'::regclass),PRIMARY KEY,,Unique number that identifies the organization.
+organizations,organization_name,character varying,character varying(100),NOT NULL,,,CHECK ((btrim((organization_name)::text) <> ''::text)),"Name of the organization as shown to users, e.g. ""Codebridge Studio""."
+priority,priority_id,integer,integer,NOT NULL,nextval('priority_priority_id_seq'::regclass),PRIMARY KEY,,Unique number that identifies the priority.
+priority,priority_name,character varying,character varying(50),NOT NULL,,UNIQUE,CHECK ((btrim((priority_name)::text) <> ''::text)); UNIQUE (priority_name),"Name of the priority, e.g. ""High""."
+project_members,project_id,integer,integer,NOT NULL,,"FOREIGN KEY, PRIMARY KEY",,The project the user is a member of.
+project_members,user_id,integer,integer,NOT NULL,,"FOREIGN KEY, PRIMARY KEY",,The user who is a member of the project.
+project_members,role_id,integer,integer,NOT NULL,,FOREIGN KEY,,The one role the user holds in this project.
+projects,project_id,integer,integer,NOT NULL,nextval('projects_project_id_seq'::regclass),PRIMARY KEY,,Unique number that identifies the project.
+projects,organization_id,integer,integer,NOT NULL,,"FOREIGN KEY, UNIQUE","UNIQUE (organization_id, project_key)",The organization that owns the project.
+projects,projectlead_id,integer,integer,NOT NULL,,FOREIGN KEY,,The user who leads the project.
+projects,project_key,character varying,character varying(10),NOT NULL,,UNIQUE,"CHECK (((project_key)::text ~ '^[A-Z][A-Z0-9]{1,9}$'::text)); UNIQUE (organization_id, project_key)","Short code people use for the project, e.g. ""WEB"". Unique only within the organization."
+projects,project_name,character varying,character varying(100),NOT NULL,,,CHECK ((btrim((project_name)::text) <> ''::text)),Full name of the project.
+roles,role_id,integer,integer,NOT NULL,nextval('roles_role_id_seq'::regclass),PRIMARY KEY,,Unique number that identifies the role.
+roles,role_name,character varying,character varying(50),NOT NULL,,UNIQUE,CHECK ((btrim((role_name)::text) <> ''::text)); UNIQUE (role_name),"Name of the role, e.g. ""Developer""."
+sprint_issues,sprint_id,integer,integer,NOT NULL,,"FOREIGN KEY, PRIMARY KEY",,The sprint the issue was planned in.
+sprint_issues,issue_id,integer,integer,NOT NULL,,"FOREIGN KEY, PRIMARY KEY",,The issue planned in the sprint.
+sprint_issues,project_id,integer,integer,NOT NULL,,"FOREIGN KEY, FOREIGN KEY",,Project of both the sprint and the issue; repeated here so the database can check they are the same project.
+sprint_issues,added_at,timestamp without time zone,timestamp without time zone,NOT NULL,now(),,,Date and time the issue was added to the sprint.
+sprints,sprint_id,integer,integer,NOT NULL,nextval('sprints_sprint_id_seq'::regclass),"PRIMARY KEY, UNIQUE","UNIQUE (sprint_id, project_id)",Unique number that identifies the sprint.
+sprints,project_id,integer,integer,NOT NULL,,"FOREIGN KEY, UNIQUE, UNIQUE","UNIQUE (sprint_id, project_id); UNIQUE (project_id, sprint_name)",The project the sprint belongs to.
+sprints,sprint_name,character varying,character varying(100),NOT NULL,,UNIQUE,"CHECK ((btrim((sprint_name)::text) <> ''::text)); UNIQUE (project_id, sprint_name)","Name of the sprint, e.g. ""Sprint 3"", unique within its project."
+sprints,start_date,date,date,NOT NULL,,,CHECK ((end_date >= start_date)),First day of the sprint.
+sprints,end_date,date,date,NOT NULL,,,CHECK ((end_date >= start_date)),Last day of the sprint (included in the sprint).
+sprints,sprint_state,character varying,character varying(6),NOT NULL,'OPEN'::character varying,,"CHECK (((sprint_state)::text = ANY ((ARRAY['OPEN'::character varying, 'CLOSED'::character varying])::text[])))","OPEN while the sprint is running; CLOSED when finished, after which its issues cannot change."
+status,status_id,integer,integer,NOT NULL,nextval('status_status_id_seq'::regclass),PRIMARY KEY,,Unique number that identifies the status.
+status,status_name,character varying,character varying(50),NOT NULL,,UNIQUE,CHECK ((btrim((status_name)::text) <> ''::text)); UNIQUE (status_name),"Name of the status, e.g. ""In Review""."
+status,is_final,boolean,boolean,NOT NULL,false,,CHECK ((NOT (is_initial AND is_final))),TRUE if the status ends the workflow (e.g. Done); issues in a final status count as completed in sprint reports.
+status,is_initial,boolean,boolean,NOT NULL,false,UNIQUE (partial index uq_status_one_initial WHERE is_initial),CHECK ((NOT (is_initial AND is_final))),TRUE for the one status in which every new issue starts (To Do). At most one row is TRUE; it can never also be final. Added in Phase 8 (TrackLane_Phase8_SchemaPatch_v1.sql).
+status_transitions,from_status_id,integer,integer,NOT NULL,,"FOREIGN KEY, PRIMARY KEY",CHECK ((from_status_id <> to_status_id)),The status an issue is currently in.
+status_transitions,to_status_id,integer,integer,NOT NULL,,"FOREIGN KEY, PRIMARY KEY",CHECK ((from_status_id <> to_status_id)),A status the issue is allowed to move to next.
+user_accounts,account_id,integer,integer,NOT NULL,nextval('user_accounts_account_id_seq'::regclass),PRIMARY KEY,,Unique number that identifies the login account.
+user_accounts,user_id,integer,integer,NOT NULL,,"FOREIGN KEY, UNIQUE",UNIQUE (user_id),The user who owns this account; one account per user at most.
+user_accounts,email,character varying,character varying(255),NOT NULL,,UNIQUE,"CHECK (((email)::text = lower((email)::text))); CHECK (((email)::text ~ '^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$'::text)); UNIQUE (email)","E-mail address used to log in, stored in lower case."
+user_accounts,password_hash,character varying,character varying(255),NOT NULL,,,CHECK ((length((password_hash)::text) >= 50)),One-way hash of the password (for example bcrypt). The password itself is never stored.
+user_accounts,created_at,timestamp without time zone,timestamp without time zone,NOT NULL,now(),,,Date and time the account was created.
+user_accounts,db_role,character varying,character varying(63),NULL ALLOWED,,UNIQUE,"CHECK (((db_role)::text ~ '^[a-z_][a-z0-9_]{0,62}$'::text)); UNIQUE (db_role)","Name of the PostgreSQL login of this user, if the person logs in to the database directly; NULL = no direct login. The acting user of such a login is always this user. Added in Phase 8 (TrackLane_Phase8_SchemaPatch_v1.sql)."
+users,user_id,integer,integer,NOT NULL,nextval('users_user_id_seq'::regclass),PRIMARY KEY,,Unique number that identifies the user.
+users,organization_id,integer,integer,NOT NULL,,FOREIGN KEY,,The organization the user belongs to.
+users,user_name,character varying,character varying(100),NOT NULL,,,CHECK ((btrim((user_name)::text) <> ''::text)),Full name of the person. Not unique: two people can share a name.
+work_logs,worklog_id,integer,integer,NOT NULL,nextval('work_logs_worklog_id_seq'::regclass),PRIMARY KEY,,Unique number that identifies the work log.
+work_logs,issue_id,integer,integer,NOT NULL,,FOREIGN KEY,,The issue that was worked on.
+work_logs,user_id,integer,integer,NOT NULL,,FOREIGN KEY,,The user who did the work.
+work_logs,minutesspent,integer,integer,NOT NULL,,,CHECK ((minutesspent > 0)); CHECK ((minutesspent <= 1440)),"Number of minutes worked, between 1 and 1,440 (one day)."
+work_logs,work_date,date,date,NOT NULL,CURRENT_DATE,,,Day the work was done; used to count effort inside sprint dates.
+work_logs,note,text,text,NULL ALLOWED,,,,Short description of what was done; optional.
