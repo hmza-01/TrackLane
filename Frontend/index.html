@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TrackLane</title>
+<meta name="claude:search" content="A small issue tracker front end for software student teams. Switch between projects and team members, move issues across a board, browse issues, read sprint and workload reports, and see blocked work. Looks like a compact Jira-style tool with light and dark themes.">
+<style>
+/* Plan: neutral cool greys, one deep-teal accent; semantic colours only for state. Layout: top bar, tab row, one working area, right drawer. */
+:root{
+  --bg:#f5f6f7; --panel:#ffffff; --ink:#1b2328; --mute:#66727b; --line:#dde2e5; --accent:#176b87; --accent-ink:#ffffff; --accent-soft:#e3f0f4;
+  --ok:#2f7d4f; --warn:#a96a00; --bad:#b3372f; --info:#3b6fb6;
+  --font:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#12171a; --panel:#1a2125; --ink:#e6ebee; --mute:#8d9aa3; --line:#2b353b; --accent:#5ab4d1; --accent-ink:#0c1a20; --accent-soft:#1c2f37;
+  --ok:#5fbf86; --warn:#e0a94a; --bad:#ee7a70; --info:#7fa8e0; color-scheme:dark;}}
+:root[data-theme="dark"]{
+  --bg:#12171a; --panel:#1a2125; --ink:#e6ebee; --mute:#8d9aa3; --line:#2b353b; --accent:#5ab4d1; --accent-ink:#0c1a20; --accent-soft:#1c2f37;
+  --ok:#5fbf86; --warn:#e0a94a; --bad:#ee7a70; --info:#7fa8e0; color-scheme:dark;}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 var(--font);}
+h1,h2,h3{margin:0;font-weight:600;text-wrap:balance}
+button,select,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.mono{font-family:var(--mono);font-size:12.5px}
+.mute{color:var(--mute)}
+.num{font-variant-numeric:tabular-nums}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{position:sticky;top:0;z-index:5;background:var(--panel);border-bottom:1px solid var(--line)}
+.top-in{max-width:1240px;margin:0 auto;padding:10px 16px;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
+.brand{font-weight:700;font-size:17px;letter-spacing:.2px}
+.brand span{color:var(--accent)}
+.pick{display:flex;flex-direction:column;gap:2px}
+.pick label{font-size:11px;color:var(--mute);text-transform:uppercase;letter-spacing:.5px}
+select,input[type=text],input[type=number],input[type=date],textarea{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:6px 8px;min-width:0}
+.spacer{flex:1}
+.tabs{max-width:1240px;margin:0 auto;padding:0 16px;display:flex;gap:2px;overflow-x:auto}
+.tabs a{padding:9px 14px;color:var(--mute);text-decoration:none;border-bottom:2px solid transparent;white-space:nowrap}
+.tabs a[aria-current=page]{color:var(--ink);border-color:var(--accent);font-weight:600}
+.tabs a:hover{color:var(--ink)}
+.role-pill{font-size:12px;padding:2px 8px;border-radius:99px;background:var(--accent-soft);color:var(--accent)}
+.notice{max-width:1240px;margin:12px auto 0;padding:0 16px}
+.notice div{padding:8px 12px;border:1px solid var(--line);border-left:3px solid var(--warn);background:var(--panel);border-radius:6px;color:var(--mute);font-size:13px}
+.notice div.ro{border-left-color:var(--info)}
+main{max-width:1240px;margin:0 auto;padding:16px}
+</style>
+<header class="top">
+  <div class="top-in">
+    <div class="brand">Track<span>Lane</span></div>
+    <div class="pick"><label for="sel-project">Project</label><select id="sel-project"></select></div>
+    <div class="pick"><label for="sel-actor">Signed in as</label><select id="sel-actor"></select></div>
+    <span id="role-pill" class="role-pill"></span>
+    <span class="spacer"></span>
+    <span class="mute" id="exported"></span>
+  </div>
+  <nav class="tabs" id="tabs" aria-label="Screens">
+    <a href="#board" data-v="board">Board</a>
+    <a href="#issues" data-v="issues">Issues</a>
+    <a href="#sprints" data-v="sprints">Sprints</a>
+    <a href="#team" data-v="team">Team</a>
+    <a href="#blocked" data-v="blocked">Blocked</a>
+  </nav>
+</header>
+<div class="notice" id="notice"></div>
+<main id="main"></main>
+
+<style>
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin-bottom:14px}
+.bar .pick{min-width:140px}
+.btn{border:1px solid var(--line);background:var(--panel);border-radius:6px;padding:6px 12px}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.board{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(160px,1fr);gap:10px;overflow-x:auto;padding-bottom:8px}
+.col{background:color-mix(in srgb,var(--line) 35%,transparent);border-radius:8px;padding:8px;min-height:200px}
+.col.over{outline:2px dashed var(--accent)}
+.col h3{font-size:12px;text-transform:uppercase;letter-spacing:.5px;color:var(--mute);padding:2px 4px 8px;display:flex;justify-content:space-between}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:8px 10px;margin-bottom:8px;cursor:grab}
+.card:hover{border-color:var(--accent)}
+.card .t{margin:3px 0 6px;overflow-wrap:anywhere}
+.card .m{display:flex;justify-content:space-between;align-items:center;gap:6px;color:var(--mute);font-size:12px}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;background:var(--mute)}
+.p-Low .dot{background:var(--mute)} .p-Medium .dot{background:var(--info)} .p-High .dot{background:var(--warn)} .p-Critical .dot{background:var(--bad)}
+.pill{display:inline-block;padding:1px 8px;border-radius:99px;font-size:12px;border:1px solid var(--line);white-space:nowrap}
+.pill.ok{color:var(--ok);border-color:currentColor}.pill.bad{color:var(--bad);border-color:currentColor}.pill.warn{color:var(--warn);border-color:currentColor}
+.avatar{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--accent-soft);color:var(--accent);font-size:10.5px;font-weight:600}
+.tablewrap{overflow-x:auto;background:var(--panel);border:1px solid var(--line);border-radius:8px}
+table{border-collapse:collapse;width:100%}
+th,td{text-align:left;padding:8px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12px;color:var(--mute);font-weight:600;text-transform:uppercase;letter-spacing:.4px;white-space:nowrap}
+tr:last-child td{border-bottom:0}
+tbody tr.click{cursor:pointer}tbody tr.click:hover{background:var(--accent-soft)}
+td.r,th.r{text-align:right}
+.meter{height:6px;border-radius:3px;background:var(--line);min-width:90px;overflow:hidden}
+.meter i{display:block;height:100%;background:var(--accent)}
+.meter.ok i{background:var(--ok)}
+.empty{padding:28px;text-align:center;color:var(--mute)}
+.sum{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px}
+.sum div{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 14px}
+.sum b{display:block;font-size:20px;font-variant-numeric:tabular-nums}
+.sum span{font-size:12px;color:var(--mute)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px;margin-top:14px}
+.panel h3{font-size:14px;margin-bottom:8px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.arrow{color:var(--mute)}
+.pair{display:grid;grid-template-columns:1fr auto 1fr;gap:12px;align-items:center}
+@media (max-width:640px){.pair{grid-template-columns:1fr}.arrow{display:none}}
+</style>
+
+<style>
+.veil{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:8;display:none}
+.veil.on{display:block}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(460px,100%);background:var(--panel);border-left:1px solid var(--line);z-index:9;transform:translateX(100%);transition:transform .18s;overflow-y:auto;padding:16px}
+.drawer.on{transform:none}
+.drawer h2{font-size:17px;margin:4px 0 10px;overflow-wrap:anywhere}
+.drawer .x{float:right}
+.kv{display:grid;grid-template-columns:100px 1fr;gap:6px 10px;margin:10px 0}
+.kv dt{color:var(--mute)}.kv dd{margin:0}
+.sec{margin-top:16px}
+.sec h3{font-size:12px;text-transform:uppercase;letter-spacing:.5px;color:var(--mute);margin-bottom:6px}
+.item{padding:6px 0;border-top:1px solid var(--line)}
+.item:first-of-type{border-top:0}
+.compose{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.compose input[type=text],.compose textarea{flex:1;min-width:120px}
+.toast{position:fixed;left:50%;bottom:64px;transform:translateX(-50%);max-width:min(560px,92%);background:var(--ink);color:var(--bg);padding:10px 14px;border-radius:8px;z-index:20;box-shadow:0 4px 18px rgba(0,0,0,.25)}
+.toast.err{background:var(--bad);color:#fff}
+.log{position:fixed;left:0;right:0;bottom:0;background:var(--panel);border-top:1px solid var(--line);z-index:6}
+.log-in{max-width:1240px;margin:0 auto;padding:6px 16px}
+.log summary{cursor:pointer;color:var(--mute)}
+.log pre{margin:8px 0;max-height:160px;overflow:auto;font-family:var(--mono);font-size:12px;white-space:pre-wrap}
+body{padding-bottom:44px}
+</style>
+<div class="veil" id="veil"></div>
+<aside class="drawer" id="drawer" aria-label="Issue details"></aside>
+<footer class="log"><div class="log-in"><details id="logbox"><summary><span id="log-count">Session changes (0)</span>: each change is shown as the call the database would receive</summary>
+  <pre id="log-text"></pre>
+  <div class="row"><button class="btn" id="log-copy">Copy SQL</button><button class="btn" id="log-reset">Reset all changes</button></div>
+</details></div></footer>
+
+<script src="data.js"></script>
+<script>
+(function(){
+"use strict";
+const D = window.TL_DATA;
+if(!D){document.getElementById('main').innerHTML='<div class="empty">data.js is missing. Run export_data.sql and put data.js next to this file.</div>';return;}
+const by=(a,k)=>Object.fromEntries(a.map(x=>[x[k],x]));
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=s=>document.querySelector(s);
+const U=by(D.users,'user_id'), ST=by(D.status,'status_id'), PR=by(D.priority,'priority_id'), TY=by(D.issue_type,'issuetype_id'),
+      PRJ=by(D.projects,'project_id'), RL=by(D.roles,'role_id'), LB=by(D.labels,'label_id');
+const KEY=Object.fromEntries(D.v_issue_overview.map(v=>[v.issue_id,v.issue_key]));
+const TRANS=new Set(D.status_transitions.map(t=>t.from_status_id+'>'+t.to_status_id));
+
+/* ---------- state: a working copy of the exported data ---------- */
+let W; // working copy
+function fresh(){
+  W={issues:by(D.issues.map(i=>({...i})),'issue_id'),
+     sprints:by(D.sprints.map(s=>({...s})),'sprint_id'),
+     si:D.sprint_issues.map(x=>({...x})),
+     audit:D.audit_history.map(x=>({...x})),
+     comments:D.comments.map(x=>({...x})),
+     logs:D.work_logs.map(x=>({...x})),
+     sql:[], seq:-1, dirty:false};
+}
+fresh();
+const S={view:'board',pid:1,actor:3,sprint:'all',q:'',fs:'',fp:'',fa:'',open:null,closing:null};
+
+/* ---------- helpers ---------- */
+const members=pid=>D.project_members.filter(m=>m.project_id===pid).map(m=>({...m,role:RL[m.role_id].role_name,name:U[m.user_id].user_name}));
+const roleOf=(pid,uid)=>{const m=D.project_members.find(m=>m.project_id===pid&&m.user_id===uid);return m?RL[m.role_id].role_name:null};
+const canWrite=()=>{const r=roleOf(S.pid,S.actor);return !!r&&r!=='Supervisor'};
+const isMgr=()=>roleOf(S.pid,S.actor)==='Manager';
+const initials=n=>n?n.replace(/^Dr\.\s*/,'').split(/\s+/).map(w=>w[0]).slice(0,2).join('').toUpperCase():'?';
+const mins=m=>{m=+m||0;const h=Math.floor(m/60),r=m%60;return h?(r?h+'h '+r+'m':h+'h'):r+'m'};
+const now=()=>new Date().toISOString().slice(0,16).replace('T',' ');
+const dt=s=>String(s||'').replace('T',' ').slice(0,16);
+const pIssues=()=>Object.values(W.issues).filter(i=>i.project_id===S.pid);
+const sprintOf=id=>W.si.filter(x=>x.issue_id===id).map(x=>W.sprints[x.sprint_id]);
+const person=(id,sp)=>id==null?'<span class="mute">Unassigned</span>':esc(U[id].user_name);
+const avatar=id=>id==null?'':`<span class="avatar" title="${esc(U[id].user_name)}">${esc(initials(U[id].user_name))}</span>`;
+const prio=id=>`<span class="p-${esc(PR[id].priority_name)}"><i class="dot"></i>${esc(PR[id].priority_name)}</span>`;
+const stPill=id=>`<span class="pill ${ST[id].is_final?'ok':''}">${esc(ST[id].status_name)}</span>`;
+function toast(msg,err){const t=document.createElement('div');t.className='toast'+(err?' err':'');t.setAttribute('role','status');t.textContent=msg;document.body.appendChild(t);setTimeout(()=>t.remove(),err?5200:2600)}
+function record(sql){W.sql.push(sql);W.dirty=true;renderLog();renderNotice()}
+function addAudit(issue,field,o,n){W.audit.push({audit_id:W.seq--,issue_id:issue,updater_id:S.actor,field_name:field,old_field_value:o==null?null:String(o),new_field_value:n==null?null:String(n),changed_at:now()})}
+const sqlv=v=>v==null?'NULL':v;
+
+/* ---------- rules the database enforces, mirrored so the page gives the same answers ---------- */
+function moveIssue(id,to){
+  const i=W.issues[id]; if(!i||i.status_id===to)return;
+  if(!canWrite()){toast('Permission denied: '+(roleOf(S.pid,S.actor)||'not a member')+' cannot change issues in this project.',true);return}
+  if(!TRANS.has(i.status_id+'>'+to)){toast(`BR-01: status change not permitted: ${ST[i.status_id].status_name} \u2192 ${ST[to].status_name}`,true);return}
+  if(ST[to].is_final){
+    const open=D.issue_links.filter(l=>l.issue_id===id&&!ST[W.issues[l.prereq_issue_id].status_id].is_final).map(l=>KEY[l.prereq_issue_id]);
+    if(open.length){toast(`BR-19: issue ${KEY[id]} cannot be finished while prerequisite issue(s) ${open.join(', ')} are not final`,true);return}
+  }
+  addAudit(id,'Status_ID',i.status_id,to); i.status_id=to;
+  record(`CALL sp_change_issue_status(${S.actor}, ${id}, ${to});  -- ${KEY[id]} to ${ST[to].status_name}`);
+  toast(`${KEY[id]} moved to ${ST[to].status_name}`); render();
+}
+function assignIssue(id,uid){
+  if(!canWrite()){toast('Permission denied.',true);return}
+  const i=W.issues[id]; if(i.assignee_id===uid)return;
+  addAudit(id,'Assignee_ID',i.assignee_id,uid); i.assignee_id=uid;
+  record(`CALL sp_assign_issue(${S.actor}, ${id}, ${sqlv(uid)});`); render();
+}
+function addComment(id,text){
+  if(!canWrite()||!text.trim())return;
+  W.comments.push({comment_id:W.seq--,issue_id:id,author_id:S.actor,description:text.trim(),created_at:now()});
+  record(`INSERT INTO COMMENTS (Issue_ID, Author_ID, Description) VALUES (${id}, ${S.actor}, '${text.trim().replace(/'/g,"''")}');`); render();
+}
+function addWork(id,m,note){
+  m=Math.round(+m);
+  if(!canWrite())return;
+  if(!(m>0&&m<=1440)){toast('Minutes must be between 1 and 1440 (database CHECK on MinutesSpent).',true);return}
+  W.logs.push({worklog_id:W.seq--,issue_id:id,user_id:S.actor,minutesspent:m,work_date:now().slice(0,10),note:note||null});
+  record(`INSERT INTO WORK_LOGS (Issue_ID, User_ID, MinutesSpent, Work_Date, Note) VALUES (${id}, ${S.actor}, ${m}, CURRENT_DATE, ${note?"'"+note.replace(/'/g,"''")+"'":'NULL'});`); render();
+}
+const nextSprint=s=>Object.values(W.sprints).filter(x=>x.project_id===s.project_id&&x.sprint_state==='OPEN'&&x.start_date>s.end_date).sort((a,b)=>a.start_date<b.start_date?-1:1)[0];
+const unfinished=sid=>W.si.filter(x=>x.sprint_id===sid&&!ST[W.issues[x.issue_id].status_id].is_final).map(x=>x.issue_id);
+function closeSprint(sid){
+  const s=W.sprints[sid]; if(!isMgr()){toast('Only a Manager of the project may close a sprint.',true);return}
+  const n=nextSprint(s), carry=n?unfinished(sid).filter(id=>!W.si.some(x=>x.sprint_id===n.sprint_id&&x.issue_id===id)):[];
+  carry.forEach(id=>{W.si.push({sprint_id:n.sprint_id,issue_id:id,project_id:s.project_id,added_at:now()});addAudit(id,'Sprint_ID',null,n.sprint_id)});
+  s.sprint_state='CLOSED';
+  record(`CALL sp_close_sprint(${S.actor}, ${sid}, ${n?n.sprint_id:'NULL'}, 0);  -- ${carry.length} carried`);
+  S.closing=null; toast(`${s.sprint_name} closed. ${carry.length} issue(s) carried over.`); render();
+}
+function planSprint(){
+  if(!isMgr()){toast('Only a Manager may plan a sprint.',true);return}
+  const list=Object.values(W.sprints).filter(x=>x.project_id===S.pid).sort((a,b)=>a.end_date<b.end_date?-1:1), last=list[list.length-1];
+  const add=(d,n)=>{const x=new Date(d+'T00:00:00Z');x.setUTCDate(x.getUTCDate()+n);return x.toISOString().slice(0,10)};
+  const id=Math.min(0,...Object.keys(W.sprints).map(Number))-1, start=add(last.end_date,1);
+  W.sprints[id]={sprint_id:id,project_id:S.pid,sprint_name:'Sprint '+(list.length+1),start_date:start,end_date:add(start,13),sprint_state:'OPEN'};
+  record(`INSERT INTO SPRINTS (Project_ID, Sprint_Name, Start_Date, End_Date) VALUES (${S.pid}, 'Sprint ${list.length+1}', '${start}', '${add(start,13)}');`);
+  toast('Sprint '+(list.length+1)+' planned'); render();
+}
+
+/* ---------- rendering ---------- */
+const tabsEl=$('#tabs'), main=$('#main');
+function renderTop(){
+  $('#sel-project').innerHTML=D.projects.map(p=>`<option value="${p.project_id}" ${p.project_id===S.pid?'selected':''}>${esc(p.project_key)} \u00b7 ${esc(p.project_name)}</option>`).join('');
+  $('#sel-actor').innerHTML=members(S.pid).map(m=>`<option value="${m.user_id}" ${m.user_id===S.actor?'selected':''}>${esc(m.name)} (${esc(m.role)})</option>`).join('');
+  $('#role-pill').textContent=roleOf(S.pid,S.actor)||'';
+  tabsEl.querySelectorAll('a').forEach(a=>a.toggleAttribute('aria-current',a.dataset.v===S.view)||a.removeAttribute('aria-current'));
+  tabsEl.querySelectorAll('a').forEach(a=>{if(a.dataset.v===S.view)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+  $('#exported').textContent='Data exported '+D.exported_at+' from the tracklane database';
+}
+function renderNotice(){
+  const out=[];
+  if(roleOf(S.pid,S.actor)==='Supervisor')out.push('<div class="ro">Supervisors are read-only: you can look at everything and change nothing (scenario S17).</div>');
+  if(W.dirty)out.push('<div>You have demo changes. They live in this page only and nothing is written to the database. The Sprints, Team and Blocked reports show the database views as exported, so they do not move until you export again.</div>');
+  $('#notice').innerHTML=out.join('');
+}
+function renderLog(){
+  $('#log-count').textContent=`Session changes (${W.sql.length})`;
+  $('#log-text').textContent=W.sql.length?W.sql.join('\n'):'No changes yet. Move a card, assign an issue or add a comment.';
+}
+function sprintFilter(){
+  const sp=Object.values(W.sprints).filter(x=>x.project_id===S.pid).sort((a,b)=>a.start_date<b.start_date?-1:1);
+  return `<div class="pick"><label for="f-sprint">Sprint</label><select id="f-sprint" data-f="sprint">
+    <option value="all">All issues</option><option value="backlog" ${S.sprint==='backlog'?'selected':''}>Backlog (no sprint)</option>
+    ${sp.map(x=>`<option value="${x.sprint_id}" ${String(S.sprint)===String(x.sprint_id)?'selected':''}>${esc(x.sprint_name)} (${esc(x.sprint_state.toLowerCase())})</option>`).join('')}</select></div>`;
+}
+function inSprintFilter(i){
+  if(S.sprint==='all')return true;
+  const inAny=W.si.some(x=>x.issue_id===i.issue_id);
+  if(S.sprint==='backlog')return !inAny;
+  return W.si.some(x=>x.issue_id===i.issue_id&&String(x.sprint_id)===String(S.sprint));
+}
+function boardView(){
+  const b=D.boards.filter(b=>b.project_id===S.pid).sort((a,b)=>a.board_id-b.board_id)[0];
+  const cols=b?D.board_columns.filter(c=>c.board_id===b.board_id).sort((a,c)=>a.position-c.position).map(c=>({name:c.column_name,sid:c.status_id})):D.status.map(s=>({name:s.status_name,sid:s.status_id}));
+  const list=pIssues().filter(inSprintFilter);
+  return `<div class="bar">${sprintFilter()}<span class="mute">${b?esc(b.board_name):''} \u00b7 ${list.length} issues. Drag a card to change its status.</span></div>
+  <div class="board">${cols.map(c=>{const its=list.filter(i=>i.status_id===c.sid);
+    return `<section class="col" data-sid="${c.sid}" aria-label="${esc(c.name)}"><h3><span>${esc(c.name)}</span><span class="num">${its.length}</span></h3>
+    ${its.map(i=>`<article class="card" draggable="true" data-id="${i.issue_id}" tabindex="0" data-act="open"><div class="mono mute">${esc(KEY[i.issue_id])}</div><div class="t">${esc(i.title)}</div>
+      <div class="m"><span>${prio(i.priority_id)}</span>${avatar(i.assignee_id)}</div></article>`).join('')||'<div class="mute" style="padding:6px 4px">Empty</div>'}</section>`}).join('')}</div>`;
+}
+function issueRows(){
+  const q=S.q.trim().toLowerCase();
+  const rows=pIssues().filter(i=>(!q||KEY[i.issue_id].toLowerCase().includes(q)||i.title.toLowerCase().includes(q))
+    &&(!S.fs||String(i.status_id)===S.fs)&&(!S.fp||String(i.priority_id)===S.fp)
+    &&(!S.fa||(S.fa==='none'?i.assignee_id==null:String(i.assignee_id)===S.fa))).sort((a,b)=>a.issue_id-b.issue_id);
+  return rows.length?rows.map(i=>`<tr class="click" data-act="open" data-id="${i.issue_id}"><td class="mono">${esc(KEY[i.issue_id])}</td><td>${esc(i.title)}</td><td>${esc(TY[i.issuetype_id].issuetype_name)}</td><td>${prio(i.priority_id)}</td><td>${stPill(i.status_id)}</td><td>${person(i.assignee_id)}</td></tr>`).join('')
+   :'<tr><td colspan="6" class="empty">No issue matches these filters.</td></tr>';
+}
+function issuesView(){
+  const all=pIssues(), open=all.filter(i=>!ST[i.status_id].is_final).length;
+  const opt=(arr,val,idk,nm,sel)=>arr.map(x=>`<option value="${x[idk]}" ${String(sel)===String(x[idk])?'selected':''}>${esc(x[nm])}</option>`).join('');
+  return `<div class="sum"><div><b>${all.length}</b><span>issues</span></div><div><b>${open}</b><span>open</span></div><div><b>${all.length-open}</b><span>done</span></div><div><b>${all.filter(i=>i.assignee_id==null).length}</b><span>unassigned</span></div></div>
+  <div class="bar"><div class="pick"><label for="f-q">Search</label><input id="f-q" type="text" data-f="q" value="${esc(S.q)}" placeholder="Key or title"></div>
+   <div class="pick"><label for="f-s">Status</label><select id="f-s" data-f="fs"><option value="">Any</option>${opt(D.status,0,'status_id','status_name',S.fs)}</select></div>
+   <div class="pick"><label for="f-p">Priority</label><select id="f-p" data-f="fp"><option value="">Any</option>${opt(D.priority,0,'priority_id','priority_name',S.fp)}</select></div>
+   <div class="pick"><label for="f-a">Assignee</label><select id="f-a" data-f="fa"><option value="">Anyone</option><option value="none" ${S.fa==='none'?'selected':''}>Unassigned</option>${members(S.pid).map(m=>`<option value="${m.user_id}" ${String(S.fa)===String(m.user_id)?'selected':''}>${esc(m.name)}</option>`).join('')}</select></div></div>
+  <div class="tablewrap"><table><thead><tr><th>Key</th><th>Title</th><th>Type</th><th>Priority</th><th>Status</th><th>Assignee</th></tr></thead><tbody id="issue-rows">${issueRows()}</tbody></table></div>`;
+}
+function sprintsView(){
+  const list=Object.values(W.sprints).filter(x=>x.project_id===S.pid).sort((a,b)=>a.start_date<b.start_date?-1:1);
+  const sum=by2(D.v_sprint_summary,'sprint_id');
+  const rows=list.map(s=>{const v=sum[s.sprint_id]||{planned:0,completed:0,unfinished:0,completion_rate_pct:0,minutes_logged:0};
+    const pct=+v.completion_rate_pct||0;
+    return `<tr class="click" data-act="sprint" data-id="${s.sprint_id}" ${S.sprintSel===s.sprint_id?'style="background:var(--accent-soft)"':''}><td><b>${esc(s.sprint_name)}</b></td><td class="num mute">${esc(s.start_date)} to ${esc(s.end_date)}</td>
+      <td><span class="pill ${s.sprint_state==='OPEN'?'warn':''}">${esc(s.sprint_state)}</span></td>
+      <td><div class="meter ${s.sprint_state==='CLOSED'?'ok':''}" title="${pct}%"><i style="width:${pct}%"></i></div></td>
+      <td class="r num">${pct?pct.toFixed(1)+'%':'\u2013'}</td><td class="r num">${v.planned}</td><td class="r num">${v.completed}</td><td class="r num">${v.unfinished}</td><td class="r num">${mins(v.minutes_logged)}</td></tr>`}).join('');
+  return `<div class="bar"><span class="mute">Report from the view v_sprint_summary. Closed sprints are judged by each issue's status at the sprint end.</span><span class="spacer"></span>
+   <button class="btn" data-act="plan" ${isMgr()?'':'disabled title="Managers only"'}>Plan next sprint</button></div>
+  <div class="tablewrap"><table><thead><tr><th>Sprint</th><th>Dates</th><th>State</th><th>Progress</th><th class="r">Rate</th><th class="r">Planned</th><th class="r">Completed</th><th class="r">Unfinished</th><th class="r">Time logged</th></tr></thead><tbody>${rows}</tbody></table></div>
+  ${S.sprintSel&&W.sprints[S.sprintSel]&&W.sprints[S.sprintSel].project_id===S.pid?sprintDetail(W.sprints[S.sprintSel]):'<p class="mute">Select a sprint to see its issues.</p>'}`;
+}
+function by2(a,k){return Object.fromEntries(a.map(x=>[x[k],x]))}
+function sprintDetail(s){
+  const ids=W.si.filter(x=>x.sprint_id===s.sprint_id).map(x=>x.issue_id), un=unfinished(s.sprint_id).length, n=nextSprint(s);
+  const carry=n?unfinished(s.sprint_id).filter(id=>!W.si.some(x=>x.sprint_id===n.sprint_id&&x.issue_id===id)).length:0;
+  let act='';
+  if(s.sprint_state==='OPEN'){
+    act=S.closing===s.sprint_id
+      ?`<div class="panel"><h3>Close ${esc(s.sprint_name)}?</h3><p>${n?`${carry} unfinished issue(s) will be added to ${esc(n.sprint_name)}. ${esc(s.sprint_name)} keeps all its ${ids.length} issues, so its figures stay true.`:`There is no later open sprint, so ${un} unfinished issue(s) stay behind. Plan the next sprint first to carry them over.`}</p>
+        <div class="row"><button class="btn primary" data-act="close-yes" data-id="${s.sprint_id}">Close sprint</button><button class="btn" data-act="close-no">Cancel</button></div></div>`
+      :`<button class="btn primary" data-act="close-ask" data-id="${s.sprint_id}" ${isMgr()?'':'disabled title="Only a Manager of the project may close a sprint"'}>Close sprint</button>`;
+  }
+  return `<div class="panel"><div class="row"><h3 style="margin:0">${esc(s.sprint_name)} \u00b7 ${ids.length} issues \u00b7 ${un} unfinished</h3><span class="spacer"></span>${S.closing===s.sprint_id?'':act}</div>
+   ${S.closing===s.sprint_id?act:''}
+   <div class="tablewrap" style="margin-top:10px"><table><tbody>${ids.map(id=>{const i=W.issues[id];return `<tr class="click" data-act="open" data-id="${id}"><td class="mono">${esc(KEY[id])}</td><td>${esc(i.title)}</td><td>${stPill(i.status_id)}</td><td>${person(i.assignee_id)}</td></tr>`}).join('')||'<tr><td class="empty">No issues in this sprint.</td></tr>'}</tbody></table></div></div>`;
+}
+function teamView(){
+  const rows=D.v_work_division.filter(r=>r.project_id===S.pid), max=Math.max(1,...rows.map(r=>r.logged_minutes));
+  return `<div class="bar"><span class="mute">Report from the view v_work_division. Members without issues stay in the list.</span></div>
+  <div class="tablewrap"><table><thead><tr><th>Member</th><th>Role</th><th class="r">Assigned</th><th class="r">Open</th><th>Time logged</th><th class="r"></th></tr></thead><tbody>
+  ${rows.map(r=>`<tr><td>${esc(r.user_name)}</td><td class="mute">${esc(r.role_name)}</td><td class="r num">${r.assigned_issues}</td><td class="r num">${r.open_issues}</td>
+   <td style="width:34%"><div class="meter"><i style="width:${(100*r.logged_minutes/max).toFixed(1)}%"></i></div></td><td class="r num">${mins(r.logged_minutes)}</td></tr>`).join('')}</tbody></table></div>`;
+}
+function blockedView(){
+  const ids=new Set(pIssues().map(i=>i.issue_id)), rows=D.v_blocked_issues.filter(r=>ids.has(r.blocked_issue_id));
+  if(!rows.length)return `<div class="bar"><span class="mute">Report from the view v_blocked_issues.</span></div><div class="panel empty">Nothing is blocked in this project.</div>`;
+  return `<div class="bar"><span class="mute">Report from the view v_blocked_issues: an issue waits for a prerequisite that is not done. A prerequisite finished in this page is marked resolved.</span></div>
+  <div class="tablewrap"><table><thead><tr><th>Blocked issue</th><th>Waiting for</th><th>Owner of the blocker</th><th></th></tr></thead><tbody>
+  ${rows.map(r=>{const bl=W.issues[r.blocker_issue_id], done=ST[bl.status_id].is_final;
+   return `<tr class="click" data-act="open" data-id="${r.blocked_issue_id}"><td><span class="mono">${esc(r.blocked_key)}</span> ${esc(r.blocked_title)}<div>${stPill(W.issues[r.blocked_issue_id].status_id)}</div></td>
+   <td><span class="mono">${esc(r.blocker_key)}</span> ${esc(r.blocker_title)}<div>${stPill(bl.status_id)}</div></td><td>${bl.assignee_id==null?'<span class="mute">Unassigned</span>':esc(U[bl.assignee_id].user_name)}</td><td>${done?'<span class="pill ok">resolved</span>':'<span class="pill bad">blocked</span>'}</td></tr>`}).join('')}</tbody></table></div>`;
+}
+const VIEWS={board:boardView,issues:issuesView,sprints:sprintsView,team:teamView,blocked:blockedView};
+function render(){renderTop();renderNotice();main.innerHTML=(VIEWS[S.view]||boardView)();if(S.open!=null)drawer();}
+
+/* ---------- issue drawer ---------- */
+function fmtVal(f,v){
+  if(v==null)return '\u2013';
+  if(f==='Status_ID')return ST[v]?ST[v].status_name:v;
+  if(f==='Priority_ID')return PR[v]?PR[v].priority_name:v;
+  if(f==='IssueType_ID')return TY[v]?TY[v].issuetype_name:v;
+  if(f==='Assignee_ID')return U[v]?U[v].user_name:v;
+  if(f==='Sprint_ID')return W.sprints[v]?W.sprints[v].sprint_name:'Sprint '+v;
+  return String(v).length>60?String(v).slice(0,57)+'...':v;
+}
+function drawer(){
+  const id=S.open, i=W.issues[id], d=$('#drawer'); if(!i){closeDrawer();return}
+  const w=canWrite(), ro=w?'':'disabled';
+  const next=D.status.filter(s=>s.status_id===i.status_id||TRANS.has(i.status_id+'>'+s.status_id));
+  const needs=D.issue_links.filter(l=>l.issue_id===id), blocks=D.issue_links.filter(l=>l.prereq_issue_id===id);
+  const labs=D.issue_labels.filter(l=>l.issue_id===id).map(l=>LB[l.label_id].label_name);
+  const cs=W.comments.filter(c=>c.issue_id===id).sort((a,b)=>a.created_at<b.created_at?-1:1);
+  const wl=W.logs.filter(l=>l.issue_id===id).sort((a,b)=>a.work_date<b.work_date?1:-1), tot=wl.reduce((n,l)=>n+l.minutesspent,0);
+  const hs=W.audit.filter(a=>a.issue_id===id).sort((a,b)=>a.changed_at<b.changed_at?1:a.changed_at>b.changed_at?-1:b.audit_id-a.audit_id);
+  const link=l=>`<div class="item"><a href="#" data-act="open" data-id="${l}"><span class="mono">${esc(KEY[l])}</span></a> ${esc(W.issues[l].title)} ${stPill(W.issues[l].status_id)}</div>`;
+  d.innerHTML=`<button class="btn x" data-act="close" aria-label="Close">Close</button>
+   <div class="mono mute">${esc(KEY[id])} \u00b7 ${esc(TY[i.issuetype_id].issuetype_name)}</div><h2>${esc(i.title)}</h2>
+   <p>${esc(i.description||'No description.')}</p>
+   <dl class="kv"><dt><label for="d-st">Status</label></dt><dd><select id="d-st" data-act-change="status" ${ro}>${next.map(s=>`<option value="${s.status_id}" ${s.status_id===i.status_id?'selected':''}>${esc(s.status_name)}</option>`).join('')}</select></dd>
+    <dt>Priority</dt><dd>${prio(i.priority_id)}</dd>
+    <dt><label for="d-as">Assignee</label></dt><dd><select id="d-as" data-act-change="assign" ${ro}><option value="">Unassigned</option>${members(S.pid).map(m=>`<option value="${m.user_id}" ${m.user_id===i.assignee_id?'selected':''}>${esc(m.name)}</option>`).join('')}</select></dd>
+    <dt>Reporter</dt><dd>${person(i.reporter_id)}</dd><dt>Sprint</dt><dd>${sprintOf(id).map(s=>esc(s.sprint_name)).join(', ')||'<span class="mute">Backlog</span>'}</dd>
+    <dt>Labels</dt><dd>${labs.map(l=>`<span class="pill">${esc(l)}</span>`).join(' ')||'<span class="mute">None</span>'}</dd><dt>Created</dt><dd class="num">${esc(dt(i.created_at))}</dd></dl>
+   ${w?'':'<p class="mute">Read-only for your role.</p>'}
+   ${needs.length?`<div class="sec"><h3>Needs first (prerequisites)</h3>${needs.map(l=>link(l.prereq_issue_id)).join('')}</div>`:''}
+   ${blocks.length?`<div class="sec"><h3>Blocks</h3>${blocks.map(l=>link(l.issue_id)).join('')}</div>`:''}
+   <div class="sec"><h3>Time logged \u00b7 ${mins(tot)}</h3>${wl.map(l=>`<div class="item"><span class="num">${esc(l.work_date)}</span> \u00b7 ${esc(U[l.user_id].user_name)} \u00b7 <b>${mins(l.minutesspent)}</b>${l.note?`<div class="mute">${esc(l.note)}</div>`:''}</div>`).join('')||'<div class="mute">Nothing logged.</div>'}
+    <div class="compose"><input id="w-min" type="number" min="1" max="1440" placeholder="Minutes" style="width:90px" ${ro} aria-label="Minutes"><input id="w-note" type="text" placeholder="Note" ${ro} aria-label="Note"><button class="btn" data-act="addwork" ${ro}>Log time</button></div></div>
+   <div class="sec"><h3>Comments \u00b7 ${cs.length}</h3>${cs.map(c=>`<div class="item"><b>${esc(U[c.author_id].user_name)}</b> <span class="mute num">${esc(dt(c.created_at))}</span><div>${esc(c.description)}</div></div>`).join('')||'<div class="mute">No comments.</div>'}
+    <div class="compose"><input id="c-text" type="text" placeholder="Write a comment" ${ro} aria-label="Comment"><button class="btn" data-act="addcomment" ${ro}>Add</button></div></div>
+   <div class="sec"><h3>History \u00b7 ${hs.length} (append-only)</h3>${hs.map(a=>`<div class="item"><span class="num mute">${esc(dt(a.changed_at))}</span> ${esc(U[a.updater_id].user_name)}<div>${esc(a.field_name.replace(/_ID$/,''))}: ${esc(fmtVal(a.field_name,a.old_field_value==null?null:(/_ID$/.test(a.field_name)?+a.old_field_value:a.old_field_value)))} <span class="arrow">\u2192</span> ${esc(fmtVal(a.field_name,a.new_field_value==null?null:(/_ID$/.test(a.field_name)?+a.new_field_value:a.new_field_value)))}</div></div>`).join('')||'<div class="mute">No changes recorded.</div>'}</div>`;
+  d.classList.add('on'); $('#veil').classList.add('on');
+}
+function openIssue(id){S.open=id;drawer();$('#drawer').scrollTop=0}
+function closeDrawer(){S.open=null;$('#drawer').classList.remove('on');$('#veil').classList.remove('on')}
+
+/* ---------- events ---------- */
+document.addEventListener('click',e=>{
+  const t=e.target.closest('[data-act]'); if(!t)return;
+  const act=t.dataset.act, id=+t.dataset.id;
+  if(act==='open'){e.preventDefault();openIssue(id)}
+  else if(act==='close')closeDrawer();
+  else if(act==='sprint'){S.sprintSel=id;S.closing=null;render()}
+  else if(act==='plan')planSprint();
+  else if(act==='close-ask'){S.closing=id;render()}
+  else if(act==='close-no'){S.closing=null;render()}
+  else if(act==='close-yes')closeSprint(id);
+  else if(act==='addcomment'){const v=$('#c-text').value;addComment(S.open,v)}
+  else if(act==='addwork')addWork(S.open,$('#w-min').value,$('#w-note').value.trim());
+});
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&S.open!=null)closeDrawer();
+  if(e.key==='Enter'&&e.target.matches('.card'))openIssue(+e.target.dataset.id);
+  if(e.key==='Enter'&&e.target.id==='c-text')addComment(S.open,e.target.value);
+});
+$('#veil').addEventListener('click',closeDrawer);
+document.addEventListener('change',e=>{
+  const t=e.target;
+  if(t.id==='sel-project'){S.pid=+t.value;S.actor=PRJ[S.pid].projectlead_id;S.sprint='all';S.sprintSel=null;S.closing=null;S.q=S.fs=S.fp=S.fa='';closeDrawer();render();}
+  else if(t.id==='sel-actor'){S.actor=+t.value;render()}
+  else if(t.dataset.f){S[t.dataset.f]=t.value;render()}
+  else if(t.dataset.actChange==='status')moveIssue(S.open,+t.value);
+  else if(t.dataset.actChange==='assign')assignIssue(S.open,t.value===''?null:+t.value);
+});
+document.addEventListener('input',e=>{if(e.target.id==='f-q'){S.q=e.target.value;$('#issue-rows').innerHTML=issueRows()}});
+/* drag and drop on the board */
+let dragId=null;
+document.addEventListener('dragstart',e=>{const c=e.target.closest('.card');if(c){dragId=+c.dataset.id;e.dataTransfer.setData('text/plain',String(dragId));e.dataTransfer.effectAllowed='move'}});
+document.addEventListener('dragover',e=>{const c=e.target.closest('.col');if(c&&dragId!=null){e.preventDefault();document.querySelectorAll('.col.over').forEach(x=>x.classList.remove('over'));c.classList.add('over')}});
+document.addEventListener('dragend',()=>{dragId=null;document.querySelectorAll('.col.over').forEach(x=>x.classList.remove('over'))});
+document.addEventListener('drop',e=>{const c=e.target.closest('.col');if(c&&dragId!=null){e.preventDefault();const id=dragId;dragId=null;moveIssue(id,+c.dataset.sid);document.querySelectorAll('.col.over').forEach(x=>x.classList.remove('over'))}});
+/* session log */
+$('#log-copy').addEventListener('click',()=>{const t=W.sql.join('\n');
+  (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast('SQL copied'),()=>{$('#logbox').open=true;toast('Copy is not available here. Select the text and copy it.',true)})});
+$('#log-reset').addEventListener('click',()=>{fresh();S.closing=null;renderLog();render();toast('All demo changes removed')});
+/* routing: #board, #issues, #sprints, #team, #blocked */
+function route(){const v=location.hash.slice(1);S.view=VIEWS[v]?v:'board';render()}
+window.addEventListener('hashchange',route);
+renderLog(); route();
+})();
+</script>
+</body>
+</html>
