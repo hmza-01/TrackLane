@@ -1,7 +1,5 @@
 
--- TrackLane - Phase 7: Very simple views
--- File: TrackLane_Phase7_Views_v2.sql
--- DBMS: PostgreSQL 13 or later
+
 
 -- View order:
 --   1. v_user_directory: user information without login credentials
@@ -33,12 +31,6 @@ SELECT User_ID,
        User_Name
 FROM USERS;
 
--- Example:
--- SELECT User_ID, User_Name
--- FROM v_user_directory
--- ORDER BY User_ID
--- LIMIT 3;
--- Sample result: 1 | Dr. Saima Farooq
 
 
 -- This view reads project details from one table.
@@ -49,12 +41,7 @@ SELECT Project_ID,
        Project_Name
 FROM PROJECTS;
 
--- Example:
--- SELECT Project_Key, Project_Name
--- FROM v_project_list
--- ORDER BY Project_ID
--- LIMIT 3;
--- Sample result: WEB | Campus Lost and Found Portal
+
 
 
 -- This view reads issue details from one table.
@@ -71,9 +58,3 @@ SELECT Issue_ID,
        Created_At
 FROM ISSUES;
 
--- Example:
--- SELECT Issue_ID, Title, Status_ID
--- FROM v_issue_list
--- ORDER BY Issue_ID
--- LIMIT 3;
--- Sample result: 1 | Absence heatmap times out with large data | 6
